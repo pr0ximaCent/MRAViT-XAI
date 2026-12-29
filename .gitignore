@@ -1,0 +1,12 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# downloads, trained models and new runs
+data/*
+!data/README.md
+runs/
+*.pt
+*.pth
