@@ -62,7 +62,18 @@ def test_altered_copies_are_grouped(tmp_path):
         for k, copy in enumerate((image, image.transpose(Image.Transpose.FLIP_LEFT_RIGHT), turned, image.rotate(180))):
             paths.append(tmp_path / f"{n}{k}.png")
             copy.save(paths[-1])
-    assert group_copies(load_thumbnails(paths)).tolist() == [0] * 4 + [1] * 4 + [2] * 4
+    # Real groups have about 20 images. These have 4, so only smaller ones count as leftovers.
+    assert group_copies(load_thumbnails(paths), small=3).tolist() == [0] * 4 + [1] * 4 + [2] * 4
+
+
+def test_leftovers_join_their_best_match_only(monkeypatch):
+    match = np.full((7, 7), -1.0, "float32")
+    match[:3, :3] = match[3:6, 3:6] = 0.9          # two clear groups of three
+    match[6, 0] = match[0, 6] = 0.5                 # one leftover, closer to the second group
+    match[6, 3] = match[3, 6] = 0.6
+    monkeypatch.setattr("mravit_xai.groups.best_match", lambda images: match)
+    assert group_copies(None, small=3).tolist() == [0, 0, 0, 1, 1, 1, 1]
+    assert len(set(group_copies(None, small=3, possible=0.7))) == 3
 
 
 def test_scale_weights_sum_to_one_and_shape_is_kept():
